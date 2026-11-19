@@ -60,14 +60,6 @@
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvSoilMoisture"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Humedad del suelo: -- %"
-                    android:textSize="16sp" />
-
-                <TextView
                     android:id="@+id/tvWaterLevel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -102,6 +94,44 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="16dp">
+
+                <!-- Sección: Control de Luz del Toldo -->
+                <TextView
+                    android:id="@+id/txtPorcentajeLuz"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Extender toldo al: 75% de luz"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="16dp" />
+
+                <SeekBar
+                    android:id="@+id/seekBarLuzToldo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="100"
+                    android:progress="75"
+                    android:layout_marginBottom="16dp" />
+
+                <!-- Sección: Zonas y Tipos de Planta -->
+                <Button
+                    android:id="@+id/btnAgregarPlanta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="+ Agregar Zona / Tipo de Planta" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Toca una zona para reenviarla o mantenla presionada para borrar:"
+                    android:textSize="12sp"
+                    android:layout_marginTop="8dp" />
+
+                <ListView
+                    android:id="@+id/listViewZonas"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    android:layout_marginTop="4dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -157,6 +187,7 @@
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/cardToldo" />
+
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

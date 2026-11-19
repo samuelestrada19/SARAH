@@ -1,6 +1,7 @@
 package com.samuel.sarahapp // Asegúrate de que este paquete sea el tuyo
 
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -59,15 +60,40 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 2. Enviar comandos manuales al Motor (Pin V4)
-        btnOpenToldo.setOnClickListener {
-            enviarComandoBlynk("v4", "1") // 1 = Extender
-            Toast.makeText(this, "Extendiendo Toldo...", Toast.LENGTH_SHORT).show()
+        // 1. Botón para Extender (V4)
+        btnOpenToldo.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    // Se presiona: Envía 1 para extender
+                    enviarComandoBlynk("v4", "1")
+                    Toast.makeText(this, "Extendiendo...", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Se suelta o cancela el toque: Envía 0 para detener el motor
+                    enviarComandoBlynk("v4", "0")
+                    true
+                }
+                else -> false
+            }
         }
 
-        btnCloseToldo.setOnClickListener {
-            enviarComandoBlynk("v4", "-1") // -1 = Retraer
-            Toast.makeText(this, "Retrayendo Toldo...", Toast.LENGTH_SHORT).show()
+// 2. Botón para Retraer (V5 o tu pin correspondiente)
+        btnCloseToldo.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    // Se presiona: Envía 1 (o -1 según tu lógica) para retraer
+                    enviarComandoBlynk("v9", "1")
+                    Toast.makeText(this, "Retrayendo...", Toast.LENGTH_SHORT).show()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Se suelta o cancela el toque: Envía 0 para detener el motor
+                    enviarComandoBlynk("v9", "0")
+                    true
+                }
+                else -> false
+            }
         }
 
         // 3. Iniciar el monitoreo constante de los sensores

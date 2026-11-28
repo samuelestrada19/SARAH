@@ -30,7 +30,7 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     // TODO: PEGA AQUÍ TU TOKEN DE BLYNK ENTRE COMILLAS
-    private val BLYNK_TOKEN = "F8nSKXPKkdLpRrAhN2WYEKpNd1Jqejyr"
+    private val BLYNK_TOKEN = "hrmdSHDBHIEeUatqASA5wf33Tn2_h5wm"
 
     private val client = OkHttpClient()
 
@@ -302,7 +302,23 @@ class MainActivity : AppCompatActivity() {
         dialogo.show()
     }
 
+    private fun pinFrecuenciaPorValvula(numeroValvula: Int): String {
+        return when (numeroValvula) {
+            1 -> "v12"
+            2 -> "v13"
+            3 -> "v14"
+            4 -> "v15"
+            else -> "v12"
+        }
+    }
+
     private fun activarRiegoManualPulsado(numeroValvula: Int, nombreZona: String) {
+        // Verifica que exista una zona creada para esta válvula antes de activar
+        if (listaZonas.none { it.valvulaAsignada == numeroValvula }) {
+            Toast.makeText(this, "Primero crea una zona para la Válvula $numeroValvula", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         // Mapea Válvula 1..4 -> Pines virtuales V5..V8 de Blynk
         val pinVirtualValvula = when (numeroValvula) {
             1 -> "v5"
@@ -321,12 +337,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun sincronizarZonaConESP32(zona: ZonaPlanta) {
-        // Envía "valvula,frecuenciaHoras" al pin V11
-        val paquete = "${zona.valvulaAsignada},${zona.frecuenciaHoras}"
-        enviarComandoBlynk("v11", paquete)
+        // Manda la frecuencia de esa zona a su pin virtual correspondiente: v12..v15
+        val pinFrecuencia = pinFrecuenciaPorValvula(zona.valvulaAsignada)
+        enviarComandoBlynk(pinFrecuencia, zona.frecuenciaHoras.toString())
+
         Toast.makeText(
             this,
-            "Sincronizado: ${zona.nombre} (Cada ${zona.frecuenciaHoras}h)",
+            "Sincronizado: ${zona.nombre} ($pinFrecuencia = ${zona.frecuenciaHoras}h)",
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -352,8 +369,8 @@ class MainActivity : AppCompatActivity() {
     private fun iniciarLecturaDeSensores() {
         lifecycleScope.launch(Dispatchers.IO) {
             while (isActive) {
-                // Lee Tanque (v1), Luz (v2) y Humedad por válvula: Válvula 1 (v0), Válvula 2 (v12), Válvula 3 (v13), Válvula 4 (v14)
-                val url = "https://blynk.cloud/external/api/get?token=$BLYNK_TOKEN&v0&v1&v2&v12&v13&v14"
+                // Lee Tanque (v1), Luz (v2) y Humedades 1..4 (v0, v16, v17, v18)
+                val url = "https://blynk.cloud/external/api/get?token=$BLYNK_TOKEN&v0&v1&v2&v16&v17&v18"
                 val request = Request.Builder().url(url).build()
                 try {
                     val response = client.newCall(request).execute()
@@ -365,15 +382,14 @@ class MainActivity : AppCompatActivity() {
                         val luz = jsonObject.optString("v2", "--")
 
                         val humV1 = jsonObject.optInt("v0", 0)
-                        val humV2 = jsonObject.optInt("v12", humV1)
-                        val humV3 = jsonObject.optInt("v13", humV1)
-                        val humV4 = jsonObject.optInt("v14", humV1)
+                        val humV2 = jsonObject.optInt("v16", 0)
+                        val humV3 = jsonObject.optInt("v17", 0)
+                        val humV4 = jsonObject.optInt("v18", 0)
 
                         withContext(Dispatchers.Main) {
                             tvWaterLevel.text = "Nivel de Tanque: $agua %"
                             tvSunlight.text = "Radiación / Luz: $luz %"
 
-                            // Actualiza la humedad de cada zona guardada según su válvula
                             var huboCambios = false
                             for (zona in listaZonas) {
                                 val nuevaHumedad = when (zona.valvulaAsignada) {
@@ -381,7 +397,7 @@ class MainActivity : AppCompatActivity() {
                                     2 -> humV2
                                     3 -> humV3
                                     4 -> humV4
-                                    else -> humV1
+                                    else -> 0
                                 }
                                 if (zona.humedadActual != nuevaHumedad) {
                                     zona.humedadActual = nuevaHumedad
